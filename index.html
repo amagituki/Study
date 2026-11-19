@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>高校生向け自習ダッシュボード</title>
+  <style>
+    :root {
+      --primary: #2a9d8f;
+      --danger: #e63946;
+      --warning: #f4a261;
+      --bg: #f4f6f9;
+      --card: #ffffff;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Meiryo", sans-serif;
+      background-color: var(--bg);
+      color: #333;
+      margin: 0;
+      padding: 15px;
+      display: flex;
+      justify-content: center;
+    }
+    .container {
+      width: 100%;
+      max-width: 500px;
+      background: var(--card);
+      border-radius: 16px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      padding: 20px;
+    }
+    h1 {
+      font-size: 1.3rem;
+      text-align: center;
+      margin-top: 0;
+      color: #222;
+    }
+    .tabs {
+      display: flex;
+      border-bottom: 2px solid #eee;
+      margin-bottom: 20px;
+    }
+    .tab {
+      flex: 1;
+      padding: 10px;
+      text-align: center;
+      cursor: pointer;
+      font-weight: bold;
+      color: #777;
+      border-bottom: 3px solid transparent;
+      user-select: none;
+    }
+    .tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .form-group { margin-bottom: 12px; }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: bold;
+      margin-bottom: 4px;
+    }
+    select, input[type="number"], input[type="text"] {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 1rem;
+      box-sizing: border-box;
+    }
+    .row { display: flex; gap: 10px; }
+    .row > div { flex: 1; }
+
+    .timer-display {
+      font-size: 4rem;
+      font-weight: bold;
+      text-align: center;
+      color: var(--danger);
+      margin: 20px 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .timer-display.paused { color: var(--warning); }
+
+    .btn-group {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    button {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: bold;
+      color: white;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-start { background-color: var(--primary); }
+    .btn-pause { background-color: var(--warning); }
+    .btn-reset { background-color: #adb5bd; }
+    .btn-early { background-color: #457b9d; width: 100%; font-size: 0.9rem; }
+    .btn-csv { background-color: #264653; width: 100%; margin-top: 15px; font-size: 0.9rem; }
+
+    .stat-item { margin-bottom: 12px; }
+    .stat-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      margin-bottom: 4px;
+    }
+    .bar-bg {
+      background: #e9ecef;
+      border-radius: 6px;
+      height: 12px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      background: var(--primary);
+      height: 100%;
+      border-radius: 6px;
+    }
+
+    /* フォルダーバー */
+    .folder-bar {
+      background: #eef6f5;
+      padding: 10px;
+      border-radius: 10px;
+      margin-bottom: 15px;
+      border: 1px solid #cce3de;
+    }
+    .folder-controls {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .folder-controls select {
+      flex: 1;
+      padding: 8px;
+      font-weight: bold;
+    }
+    .folder-btn {
+      flex: none;
+      padding: 8px 10px;
+      font-size: 0.85rem;
+    }
+
+    .flashcard {
+      background: #f8f9fa;
+      border: 2px solid #dee2e6;
+      border-radius: 12px;
+      padding: 30px 15px;
+      text-align: center;
+      font-size: 1.4rem;
+      font-weight: bold;
+      min-height: 100px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      margin: 12px 0;
+      user-select: none;
+    }
+    .card-counter {
+      text-align: right;
+      font-size: 0.8rem;
+      color: #666;
+      margin-top: -8px;
+      margin-bottom: 10px;
+    }
+
+    .card-list {
+      margin-top: 10px;
+      max-height: 220px;
+      overflow-y: auto;
+      border: 1px solid #eee;
+      border-radius: 8px;
+      padding: 5px;
+    }
+    .card-list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px;
+      border-bottom: 1px solid #f0f0f0;
+      font-size: 0.85rem;
+    }
+    .card-list-item:last-child { border-bottom: none; }
+    .card-text {
+      flex: 1;
+      padding-right: 8px;
+      word-break: break-all;
+    }
+    .mini-btn {
+      flex: none;
+      padding: 5px 8px;
+      font-size: 0.75rem;
+      margin-left: 4px;
+      border-radius: 5px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>📚 自習集中＆学習ダッシュボード</h1>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="timer">⏱️ タイマー</div>
+    <div class="tab" data-tab="stats">📊 学習記録</div>
+    <div class="tab" data-tab="cards">🧠 暗記カード</div>
+  </div>
+
+  <!-- タブ1: タイマー -->
+  <div id="tab-timer" class="tab-content active">
+    <div class="row form-group">
+      <div>
+        <label>科目</label>
+        <select id="subject">
+          <option value="数学">数学</option>
+          <option value="英語">英語</option>
+          <option value="国語">国語</option>
+          <option value="物理">物理</option>
+          <option value="化学">化学</option>
+          <option value="日本史/世界史">日本史/世界史</option>
+          <option value="情報">情報</option>
+          <option value="その他">その他</option>
+        </select>
+      </div>
+      <div>
+        <label>集中時間 (分)</label>
+        <input type="number" id="minutes" value="25" min="1" max="120">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>学習メモ</label>
+      <input type="text" id="memo" placeholder="例：英単語ターゲット 1〜100">
+    </div>
+
+    <div id="timer-display" class="timer-display">25:00</div>
+
+    <div class="btn-group">
+      <button type="button" id="btn-start" class="btn-start">🔥 スタート</button>
+      <button type="button" id="btn-pause" class="btn-pause" disabled>⏸ 一時停止</button>
+      <button type="button" id="btn-reset" class="btn-reset">リセット</button>
+    </div>
+    <button type="button" id="btn-early" class="btn-early" disabled>💾 ここまでの時間を記録して終了</button>
+  </div>
+
+  <!-- タブ2: 学習記録 -->
+  <div id="tab-stats" class="tab-content">
+    <h3 id="total-time-text" style="text-align:center; margin-top:0;">総学習時間: 0時間 0分</h3>
+    <div id="stats-container"></div>
+    <button type="button" id="btn-csv" class="btn-csv">📥 学習履歴をCSVでダウンロード</button>
+  </div>
+
+  <!-- タブ3: 暗記カード -->
+  <div id="tab-cards" class="tab-content">
+    <!-- フォルダー選択＆作成バー -->
+    <div class="folder-bar">
+      <label>📁 フォルダー選択</label>
+      <div class="folder-controls">
+        <select id="folder-select"></select>
+        <button type="button" id="btn-folder-add" class="folder-btn btn-start">＋新規</button>
+        <button type="button" id="btn-folder-del" class="folder-btn btn-reset" style="background:#e63946;">削除</button>
+      </div>
+    </div>
+
+    <div id="flashcard" class="flashcard">abandon</div>
+    <div id="card-counter" class="card-counter">0 / 0 枚目</div>
+
+    <div class="btn-group">
+      <button type="button" id="btn-card-ng" class="btn-pause">❌ まだ覚えてない</button>
+      <button type="button" id="btn-card-ok" class="btn-start">⭕ 覚えた！</button>
+    </div>
+
+    <hr style="margin: 18px 0; border:0; border-top:1px solid #eee;">
+
+    <label id="form-title">このフォルダーに新しいカードを追加</label>
+    <div class="row form-group">
+      <input type="text" id="new-q" placeholder="問題 (例: abandon)">
+      <input type="text" id="new-a" placeholder="答え (例: 〜を捨てる)">
+    </div>
+    <div class="btn-group">
+      <button type="button" id="btn-card-add" class="btn-early">＋ カードを追加</button>
+      <button type="button" id="btn-card-cancel" class="btn-reset" style="display:none; flex:0.4;">キャンセル</button>
+    </div>
+
+    <label id="list-label" style="margin-top:15px;">📋 フォルダー内のカード一覧</label>
+    <div id="card-list" class="card-list"></div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  // --- ストレージ管理 ---
+  let memoryLogs = [];
+  let memoryFolders = {
+    "英単語": [
+      { q: "abandon", a: "〜を捨てる、断念する" },
+      { q: "inevitable", a: "避けられない、必然的な" }
+    ],
+    "歴史・社会": [
+      { q: "1192年（または1185年）", a: "鎌倉幕府の成立" }
+    ],
+    "理数・公式": []
+  };
+
+  function getLogs() {
+    try { return JSON.parse(localStorage.getItem('study_logs')) || memoryLogs; }
+    catch (e) { return memoryLogs; }
+  }
+  function setLogs(logs) {
+    memoryLogs = logs;
+    try { localStorage.setItem('study_logs', JSON.stringify(logs)); } catch (e) {}
+  }
+
+  function getFolders() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('flashcard_folders'));
+      if (saved && Object.keys(saved).length > 0) return saved;
+      // 以前のバージョンで保存していたカードがあれば「英単語」に移行
+      const oldCards = JSON.parse(localStorage.getItem('flashcards'));
+      if (oldCards && oldCards.length > 0) {
+        memoryFolders["英単語"] = oldCards;
+      }
+      return memoryFolders;
+    } catch (e) {
+      return memoryFolders;
+    }
+  }
+  function setFolders(folders) {
+    memoryFolders = folders;
+    try { localStorage.setItem('flashcard_folders', JSON.stringify(folders)); } catch (e) {}
+  }
+
+  // --- タブ切り替え ---
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      tab.classList.add('active');
+      const target = tab.getAttribute('data-tab');
+      document.getElementById('tab-' + target).classList.add('active');
+      if (target === 'stats') renderStats();
+      if (target === 'cards') {
+        refreshFolderView();
+      }
+    });
+  });
+
+  // --- タイマー機能 ---
+  const minutesInput = document.getElementById('minutes');
+  const displayEl = document.getElementById('timer-display');
+  const btnStart = document.getElementById('btn-start');
+  const btnPause = document.getElementById('btn-pause');
+  const btnReset = document.getElementById('btn-reset');
+  const btnEarly = document.getElementById('btn-early');
+  const subjectSelect = document.getElementById('subject');
+
+  let totalSeconds = 25 * 60;
+  let remainingSeconds = totalSeconds;
+  let timerInterval = null;
+  let isPaused = false;
+
+  function updateDisplay() {
+    const m = Math.floor(remainingSeconds / 60);
+    const s = remainingSeconds % 60;
+    displayEl.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  function resetTimer() {
+    clearInterval(timerInterval);
+    timerInterval = null;
+    isPaused = false;
+    const mins = Math.max(1, parseInt(minutesInput.value) || 25);
+    totalSeconds = mins * 60;
+    remainingSeconds = totalSeconds;
+    updateDisplay();
+    displayEl.classList.remove('paused');
+    btnStart.disabled = false;
+    btnStart.textContent = "🔥 スタート";
+    btnPause.disabled = true;
+    btnEarly.disabled = true;
+    subjectSelect.disabled = false;
+    minutesInput.disabled = false;
+  }
+
+  minutesInput.addEventListener('change', resetTimer);
+
+  btnStart.addEventListener('click', () => {
+    if (timerInterval) return;
+    if (!isPaused) {
+      const mins = Math.max(1, parseInt(minutesInput.value) || 25);
+      totalSeconds = mins * 60;
+      remainingSeconds = totalSeconds;
+    }
+    isPaused = false;
+    displayEl.classList.remove('paused');
+    btnStart.disabled = true;
+    btnStart.textContent = "🔥 スタート";
+    btnPause.disabled = false;
+    btnEarly.disabled = false;
+    subjectSelect.disabled = true;
+    minutesInput.disabled = true;
+
+    timerInterval = setInterval(() => {
+      remainingSeconds--;
+      updateDisplay();
+      if (remainingSeconds <= 0) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        saveRecord(Math.max(1, parseInt(minutesInput.value) || 25));
+        alert("お疲れ様でした！学習時間を記録しました。");
+        resetTimer();
+      }
+    }, 1000);
+  });
+
+  btnPause.addEventListener('click', () => {
+    clearInterval(timerInterval);
+    timerInterval = null;
+    isPaused = true;
+    displayEl.classList.add('paused');
+    btnStart.disabled = false;
+    btnStart.textContent = "▶ 再開";
+    btnPause.disabled = true;
+  });
+
+  btnReset.addEventListener('click', resetTimer);
+
+  btnEarly.addEventListener('click', () => {
+    const elapsed = totalSeconds - remainingSeconds;
+    const studiedMins = Math.floor(elapsed / 60);
+    if (studiedMins < 1) {
+      alert("1分未満のため記録できません。");
+      return;
+    }
+    if (confirm(`ここまで勉強した「${studiedMins}分」を記録して終了しますか？`)) {
+      saveRecord(studiedMins);
+      resetTimer();
+    }
+  });
+
+  function saveRecord(mins) {
+    const logs = getLogs();
+    logs.push({
+      date: new Date().toLocaleString('ja-JP'),
+      subject: subjectSelect.value,
+      minutes: mins,
+      memo: document.getElementById('memo').value
+    });
+    setLogs(logs);
+  }
+
+  // --- 学習記録 ---
+  function renderStats() {
+    const logs = getLogs();
+    const totals = {};
+    let totalAll = 0;
+
+    logs.forEach(log => {
+      totals[log.subject] = (totals[log.subject] || 0) + log.minutes;
+      totalAll += log.minutes;
+    });
+
+    const hAll = Math.floor(totalAll / 60);
+    const mAll = totalAll % 60;
+    document.getElementById('total-time-text').textContent = `総学習時間: ${hAll}時間 ${mAll}分`;
+
+    const container = document.getElementById('stats-container');
+    container.innerHTML = '';
+
+    if (totalAll === 0) {
+      container.innerHTML = '<p style="text-align:center; color:#888;">まだ記録がありません。</p>';
+      return;
+    }
+
+    for (const [sub, mins] of Object.entries(totals)) {
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      const percent = Math.round((mins / totalAll) * 100);
+      container.innerHTML += `
+        <div class="stat-item">
+          <div class="stat-header">
+            <span><strong>${sub}</strong></span>
+            <span>${h}時間${m}分 (${percent}%)</span>
+          </div>
+          <div class="bar-bg"><div class="bar-fill" style="width:${percent}%"></div></div>
+        </div>
+      `;
+    }
+  }
+
+  document.getElementById('btn-csv').addEventListener('click', () => {
+    const logs = getLogs();
+    if (logs.length === 0) return alert("データがありません");
+    let csv = "\uFEFF日付,科目,学習時間(分),メモ\n";
+    logs.forEach(l => {
+      csv += `"${l.date}","${l.subject}",${l.minutes},"${l.memo}"\n`;
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "study_log.csv";
+    link.click();
+  });
+
+  // --- フォルダー別・暗記カード機能 ---
+  let folders = getFolders();
+  let currentFolder = Object.keys(folders)[0];
+  let studyQueue = [];
+  let currentIndex = 0;
+  let showingAnswer = false;
+  let editingIndex = null;
+
+  const folderSelect = document.getElementById('folder-select');
+  const flashcardEl = document.getElementById('flashcard');
+  const cardCounterEl = document.getElementById('card-counter');
+  const newQInput = document.getElementById('new-q');
+  const newAInput = document.getElementById('new-a');
+  const btnCardAdd = document.getElementById('btn-card-add');
+  const btnCardCancel = document.getElementById('btn-card-cancel');
+  const formTitle = document.getElementById('form-title');
+  const listLabel = document.getElementById('list-label');
+
+  function renderFolderSelect() {
+    folderSelect.innerHTML = '';
+    Object.keys(folders).forEach(name => {
+      const opt = document.createElement('option');
+      opt.value = name;
+      opt.textContent = `${name} (${folders[name].length}枚)`;
+      if (name === currentFolder) opt.selected = true;
+      folderSelect.appendChild(opt);
+    });
+  }
+
+  function refreshFolderView() {
+    cancelEdit();
+    renderFolderSelect();
+    const cardsInFolder = folders[currentFolder] || [];
+    studyQueue = [...cardsInFolder];
+    currentIndex = 0;
+    listLabel.textContent = `📋 「${currentFolder}」のカード一覧 (${cardsInFolder.length}枚)`;
+    renderCard();
+    renderCardList();
+  }
+
+  folderSelect.addEventListener('change', () => {
+    currentFolder = folderSelect.value;
+    refreshFolderView();
+  });
+
+  // 新規フォルダー作成
+  document.getElementById('btn-folder-add').addEventListener('click', () => {
+    const name = prompt("新しいフォルダー名を入力してください\n（例：ターゲット1900、古文単語、化学反応式）");
+    if (!name || !name.trim()) return;
+    const trimmed = name.trim();
+    if (folders[trimmed]) {
+      alert("同じ名前のフォルダーがすでに存在します。");
+      return;
+    }
+    folders[trimmed] = [];
+    setFolders(folders);
+    currentFolder = trimmed;
+    refreshFolderView();
+  });
+
+  // フォルダー削除
+  document.getElementById('btn-folder-del').addEventListener('click', () => {
+    const folderNames = Object.keys(folders);
+    if (folderNames.length <= 1) {
+      alert("最後の1つのフォルダーは削除できません。");
+      return;
+    }
+    if (confirm(`フォルダー「${currentFolder}」と中のカードをすべて削除しますか？`)) {
+      delete folders[currentFolder];
+      setFolders(folders);
+      currentFolder = Object.keys(folders)[0];
+      refreshFolderView();
+    }
+  });
+
+  function renderCard() {
+    if (studyQueue.length === 0) {
+      flashcardEl.textContent = "このフォルダーにはカードがありません";
+      flashcardEl.style.backgroundColor = "#f8f9fa";
+      cardCounterEl.textContent = "0 / 0 枚目";
+      return;
+    }
+    if (currentIndex >= studyQueue.length) currentIndex = 0;
+    showingAnswer = false;
+    flashcardEl.textContent = studyQueue[currentIndex].q;
+    flashcardEl.style.backgroundColor = "#f8f9fa";
+    cardCounterEl.textContent = `${currentIndex + 1} / ${studyQueue.length} 枚目（タップで答え）`;
+  }
+
+  flashcardEl.addEventListener('click', () => {
+    if (studyQueue.length === 0) return;
+    showingAnswer = !showingAnswer;
+    flashcardEl.textContent = showingAnswer ? studyQueue[currentIndex].a : studyQueue[currentIndex].q;
+    flashcardEl.style.backgroundColor = showingAnswer ? "#e6f4ea" : "#f8f9fa";
+  });
+
+  function nextCard(remembered) {
+    if (studyQueue.length === 0) return;
+    if (!remembered) {
+      studyQueue.push(studyQueue[currentIndex]);
+    }
+    currentIndex = (currentIndex + 1) % studyQueue.length;
+    renderCard();
+  }
+
+  document.getElementById('btn-card-ng').addEventListener('click', () => nextCard(false));
+  document.getElementById('btn-card-ok').addEventListener('click', () => nextCard(true));
+
+  btnCardAdd.addEventListener('click', () => {
+    const q = newQInput.value.trim();
+    const a = newAInput.value.trim();
+    if (!q || !a) return alert("問題と答えの両方を入力してください");
+
+    if (editingIndex !== null) {
+      folders[currentFolder][editingIndex] = { q, a };
+      cancelEdit();
+    } else {
+      folders[currentFolder].push({ q, a });
+      newQInput.value = '';
+      newAInput.value = '';
+    }
+
+    setFolders(folders);
+    refreshFolderView();
+  });
+
+  function cancelEdit() {
+    editingIndex = null;
+    newQInput.value = '';
+    newAInput.value = '';
+    formTitle.textContent = `「${currentFolder}」に新しいカードを追加`;
+    btnCardAdd.textContent = "＋ カードを追加";
+    btnCardAdd.style.backgroundColor = "#457b9d";
+    btnCardCancel.style.display = "none";
+  }
+
+  btnCardCancel.addEventListener('click', cancelEdit);
+
+  function renderCardList() {
+    const listEl = document.getElementById('card-list');
+    listEl.innerHTML = '';
+    const cardsInFolder = folders[currentFolder] || [];
+
+    if (cardsInFolder.length === 0) {
+      listEl.innerHTML = '<div style="padding:10px; color:#888; font-size:0.85rem;">カードが登録されていません</div>';
+      return;
+    }
+
+    cardsInFolder.forEach((card, index) => {
+      const item = document.createElement('div');
+      item.className = 'card-list-item';
+
+      const textDiv = document.createElement('div');
+      textDiv.className = 'card-text';
+      textDiv.innerHTML = `<strong>${card.q}</strong><br><span style="color:#666;">${card.a}</span>`;
+
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'mini-btn btn-pause';
+      editBtn.textContent = '編集';
+      editBtn.addEventListener('click', () => {
+        editingIndex = index;
+        newQInput.value = card.q;
+        newAInput.value = card.a;
+        formTitle.textContent = `✏️ カード #${index + 1} を編集中`;
+        btnCardAdd.textContent = "💾 変更を保存";
+        btnCardAdd.style.backgroundColor = "#2a9d8f";
+        btnCardCancel.style.display = "inline-block";
+        newQInput.focus();
+      });
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'mini-btn btn-reset';
+      delBtn.style.backgroundColor = '#e63946';
+      delBtn.textContent = '削除';
+      delBtn.addEventListener('click', () => {
+        if (confirm(`「${card.q}」を削除しますか？`)) {
+          folders[currentFolder].splice(index, 1);
+          setFolders(folders);
+          refreshFolderView();
+        }
+      });
+
+      item.appendChild(textDiv);
+      item.appendChild(editBtn);
+      item.appendChild(delBtn);
+      listEl.appendChild(item);
+    });
+  }
+
+  refreshFolderView();
+});
+</script>
+
+</body>
+</html>
