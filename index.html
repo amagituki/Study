@@ -4,6 +4,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>高校生向け自習ダッシュボード</title>
+  <!-- ▼ ここからPWA（スマホアプリ化）設定 ▼ -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="自習アプリ">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#2a9d8f">
+
+  <!-- アプリアイコン自動生成（緑色の背景に本のマーク） -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%232a9d8f'/%3E%3Ctext x='50' y='68' font-size='55' text-anchor='middle'%3E📚%3C/text%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%232a9d8f'/%3E%3Ctext x='50' y='68' font-size='55' text-anchor='middle'%3E📚%3C/text%3E%3C/svg%3E">
+
+  <!-- Android Chrome用マニフェスト（1ファイル完結型） -->
+  <link rel="manifest" href='data:application/manifest+json,{"name":"高校生向け自習ダッシュボード","short_name":"自習アプリ","start_url":".","display":"standalone","background_color":"#f4f6f9","theme_color":"#2a9d8f"}'>
+  <!-- ▲ ここまでPWA設定 ▲ -->
   <style>
     :root {
       --primary: #2a9d8f;
