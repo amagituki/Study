@@ -263,6 +263,10 @@
     <h3 id="total-time-text" style="text-align:center; margin-top:0;">総学習時間: 0時間 0分</h3>
     <div id="stats-container"></div>
     <button type="button" id="btn-csv" class="btn-csv">📥 学習履歴をCSVでダウンロード</button>
+
+    <hr style="margin: 18px 0; border:0; border-top:1px solid #eee;">
+    <label>📋 学習履歴一覧（新しい順）</label>
+    <div id="log-list" class="card-list"></div>
   </div>
 
   <!-- タブ3: 暗記カード -->
@@ -541,8 +545,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const container = document.getElementById('stats-container');
     container.innerHTML = '';
 
-    if (totalAll === 0) {
+    const logListEl = document.getElementById('log-list');
+    logListEl.innerHTML = '';
+
+    if (logs.length === 0) {
       container.innerHTML = '<p style="text-align:center; color:#888;">まだ記録がありません。</p>';
+      logListEl.innerHTML = '<div style="padding:10px; color:#888; font-size:0.85rem;">学習履歴がありません</div>';
       return;
     }
 
@@ -559,6 +567,35 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="bar-bg"><div class="bar-fill" style="width:${percent}%"></div></div>
         </div>
       `;
+    }
+
+    // 履歴一覧を新しい順に描画
+    for (let i = logs.length - 1; i >= 0; i--) {
+      const log = logs[i];
+      const item = document.createElement('div');
+      item.className = 'card-list-item';
+
+      const textDiv = document.createElement('div');
+      textDiv.className = 'card-text';
+      const memoText = log.memo ? ` - ${log.memo}` : '';
+      textDiv.innerHTML = `<strong>${log.subject} (${log.minutes}分)</strong><br><span style="color:#666; font-size:0.75rem;">${log.date}${memoText}</span>`;
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'mini-btn btn-reset';
+      delBtn.style.backgroundColor = '#e63946';
+      delBtn.textContent = '削除';
+      delBtn.addEventListener('click', () => {
+        if (confirm(`「${log.subject} (${log.minutes}分)」の記録を削除しますか？`)) {
+          logs.splice(i, 1);
+          setLogs(logs);
+          renderStats();
+        }
+      });
+
+      item.appendChild(textDiv);
+      item.appendChild(delBtn);
+      logListEl.appendChild(item);
     }
   }
 
