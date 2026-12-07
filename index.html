@@ -4,18 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>高校生向け自習ダッシュボード</title>
-  <!-- ▼ ここからPWA（スマホアプリ化）設定 ▼ -->
+  <!-- ▼ PWA（スマホアプリ化）設定 ▼ -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="自習アプリ">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#2a9d8f">
 
-  <!-- アプリアイコン自動生成（緑色の背景に本のマーク） -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%232a9d8f'/%3E%3Ctext x='50' y='68' font-size='55' text-anchor='middle'%3E📚%3C/text%3E%3C/svg%3E">
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%232a9d8f'/%3E%3Ctext x='50' y='68' font-size='55' text-anchor='middle'%3E📚%3C/text%3E%3C/svg%3E">
-
-  <!-- Android Chrome用マニフェスト（1ファイル完結型） -->
   <link rel="manifest" href="manifest.json">
   <!-- ▲ ここまでPWA設定 ▲ -->
   <style>
@@ -140,7 +137,6 @@
       border-radius: 6px;
     }
 
-    /* フォルダーバー */
     .folder-bar {
       background: #eef6f5;
       padding: 10px;
@@ -233,21 +229,16 @@
   <!-- タブ1: タイマー -->
   <div id="tab-timer" class="tab-content active">
     <div class="row form-group">
-      <div>
+      <div style="flex: 1.4;">
         <label>科目</label>
-        <select id="subject">
-          <option value="数学">数学</option>
-          <option value="英語">英語</option>
-          <option value="国語">国語</option>
-          <option value="物理">物理</option>
-          <option value="化学">化学</option>
-          <option value="日本史/世界史">日本史/世界史</option>
-          <option value="情報">情報</option>
-          <option value="その他">その他</option>
-        </select>
+        <div style="display:flex; gap:4px;">
+          <select id="subject" style="flex:1;"></select>
+          <button type="button" id="btn-sub-add" class="btn-start" style="flex:none; padding:8px 10px; font-size:0.85rem;" title="科目を追加">＋</button>
+          <button type="button" id="btn-sub-del" class="btn-reset" style="flex:none; padding:8px 10px; font-size:0.85rem; background:#e63946;" title="選択中の科目を削除">削除</button>
+        </div>
       </div>
-      <div>
-        <label>集中時間 (分)</label>
+      <div style="flex: 0.6;">
+        <label>時間 (分)</label>
         <input type="number" id="minutes" value="25" min="1" max="120">
       </div>
     </div>
@@ -276,7 +267,6 @@
 
   <!-- タブ3: 暗記カード -->
   <div id="tab-cards" class="tab-content">
-    <!-- フォルダー選択＆作成バー -->
     <div class="folder-bar">
       <label>📁 フォルダー選択</label>
       <div class="folder-controls">
@@ -339,7 +329,6 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const saved = JSON.parse(localStorage.getItem('flashcard_folders'));
       if (saved && Object.keys(saved).length > 0) return saved;
-      // 以前のバージョンで保存していたカードがあれば「英単語」に移行
       const oldCards = JSON.parse(localStorage.getItem('flashcards'));
       if (oldCards && oldCards.length > 0) {
         memoryFolders["英単語"] = oldCards;
@@ -352,6 +341,18 @@ document.addEventListener('DOMContentLoaded', () => {
   function setFolders(folders) {
     memoryFolders = folders;
     try { localStorage.setItem('flashcard_folders', JSON.stringify(folders)); } catch (e) {}
+  }
+
+  // --- 科目リスト管理 ---
+  const defaultSubjects = ["数学", "英語", "国語", "物理", "化学", "日本史/世界史", "情報", "その他"];
+  function getSubjects() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('study_subjects'));
+      return (saved && saved.length > 0) ? saved : defaultSubjects;
+    } catch (e) { return defaultSubjects; }
+  }
+  function setSubjects(list) {
+    try { localStorage.setItem('study_subjects', JSON.stringify(list)); } catch (e) {}
   }
 
   // --- タブ切り替え ---
@@ -377,6 +378,51 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnReset = document.getElementById('btn-reset');
   const btnEarly = document.getElementById('btn-early');
   const subjectSelect = document.getElementById('subject');
+  const btnSubAdd = document.getElementById('btn-sub-add');
+  const btnSubDel = document.getElementById('btn-sub-del');
+
+  function renderSubjects(selectedValue) {
+    const list = getSubjects();
+    subjectSelect.innerHTML = '';
+    list.forEach(sub => {
+      const opt = document.createElement('option');
+      opt.value = sub;
+      opt.textContent = sub;
+      if (sub === selectedValue) opt.selected = true;
+      subjectSelect.appendChild(opt);
+    });
+  }
+
+  btnSubAdd.addEventListener('click', () => {
+    const name = prompt("追加する科目名を入力してください（例：古文、生物、英検）");
+    if (!name || !name.trim()) return;
+    const trimmed = name.trim();
+    const list = getSubjects();
+    if (list.includes(trimmed)) {
+      alert("その科目はすでに登録されています。");
+      subjectSelect.value = trimmed;
+      return;
+    }
+    list.push(trimmed);
+    setSubjects(list);
+    renderSubjects(trimmed);
+  });
+
+  btnSubDel.addEventListener('click', () => {
+    const list = getSubjects();
+    if (list.length <= 1) {
+      alert("最後の1つの科目は削除できません。");
+      return;
+    }
+    const target = subjectSelect.value;
+    if (confirm(`科目「${target}」をリストから削除しますか？\n（※過去の学習記録は消えません）`)) {
+      const newList = list.filter(s => s !== target);
+      setSubjects(newList);
+      renderSubjects(newList[0]);
+    }
+  });
+
+  renderSubjects();
 
   let totalSeconds = 25 * 60;
   let remainingSeconds = totalSeconds;
@@ -403,6 +449,8 @@ document.addEventListener('DOMContentLoaded', () => {
     btnPause.disabled = true;
     btnEarly.disabled = true;
     subjectSelect.disabled = false;
+    btnSubAdd.disabled = false;
+    btnSubDel.disabled = false;
     minutesInput.disabled = false;
   }
 
@@ -422,6 +470,8 @@ document.addEventListener('DOMContentLoaded', () => {
     btnPause.disabled = false;
     btnEarly.disabled = false;
     subjectSelect.disabled = true;
+    btnSubAdd.disabled = true;
+    btnSubDel.disabled = true;
     minutesInput.disabled = true;
 
     timerInterval = setInterval(() => {
@@ -571,7 +621,6 @@ document.addEventListener('DOMContentLoaded', () => {
     refreshFolderView();
   });
 
-  // 新規フォルダー作成
   document.getElementById('btn-folder-add').addEventListener('click', () => {
     const name = prompt("新しいフォルダー名を入力してください\n（例：ターゲット1900、古文単語、化学反応式）");
     if (!name || !name.trim()) return;
@@ -586,7 +635,6 @@ document.addEventListener('DOMContentLoaded', () => {
     refreshFolderView();
   });
 
-  // フォルダー削除
   document.getElementById('btn-folder-del').addEventListener('click', () => {
     const folderNames = Object.keys(folders);
     if (folderNames.length <= 1) {
@@ -726,5 +774,4 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 </script>
 </body>
-  
 </html>
